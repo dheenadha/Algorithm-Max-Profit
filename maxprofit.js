@@ -1,58 +1,80 @@
 const readline = require("readline");
 
-const buildings = {
-    t: { name: "Theatre", time: 5, earning: 1500 },
-    p: { name: "Pub", time: 4, earning: 1000 },
-    c: { name: "Commercial", time: 10, earning: 2000 }
-};
+const buildings = [
+    { name: "Theatre", symbol: "T", time: 5, earning: 1500 },
+    { name: "Pub", symbol: "P", time: 4, earning: 1000 },
+    { name: "Commercial", symbol: "C", time: 10, earning: 2000 }
+];
 
 function maxProfit(totalTime) {
-    let maxProfit = 0;
-    let results = [];
+    if (isNaN(totalTime) || totalTime <= 0) {
+        console.log("\nMax Earnings: 0");
+        console.log("\nValid Combinations:\n");
+        console.log("  - T: 0, P: 0, C: 0");
+        return;
+    }
 
-    function explore(currentTime, counts, profit) {
+    // dp[t] stores the max earnings possible in t time units
+    const dp = new Array(totalTime + 1).fill(0);
 
-        if (profit > maxProfit) {
-            maxProfit = profit;
-            results = [ { ...counts } ];
-        } else if (profit === maxProfit) {
-            results.push({ ...counts });
-        }
-        // Loop through all buildings
-        for (let key in buildings) {
-            let b = buildings[key];
-
-            if (currentTime + b.time <= totalTime) {
-                let newTime = currentTime + b.time;
-                let earning = (totalTime - newTime) * b.earning;
-
-                let newCounts = { ...counts };
-                newCounts[key]++;
-
-                explore(newTime, newCounts, profit + earning);
+    for (let t = 1; t <= totalTime; t++) {
+        for (const b of buildings) {
+            if (t > b.time) {
+                const profit = (t - b.time) * b.earning + dp[t - b.time];
+                if (profit > dp[t]) {
+                    dp[t] = profit;
+                }
             }
         }
     }
 
-    explore(0, { t: 0, p: 0, c: 0 }, 0);
+    const combinations = [];
+    const seen = new Set();
 
-    console.log("\nMax Profit: $" + maxProfit);
-    console.log("Solutions:");
+    function backtrack(t, counts) {
+        let hasBuilding = false;
 
-    results.forEach((r, i) => {
-        console.log(
-            `${i + 1}. T: ${r.t}, P: ${r.p}, C: ${r.c}`
-        );
+        for (const b of buildings) {
+            if (t > b.time) {
+                const profit = (t - b.time) * b.earning + dp[t - b.time];
+                if (profit === dp[t] && dp[t] > 0) {
+                    hasBuilding = true;
+                    counts[b.symbol]++;
+                    backtrack(t - b.time, counts);
+                    counts[b.symbol]--;
+                }
+            }
+        }
+
+        if (!hasBuilding) {
+            const key = `${counts.T},${counts.P},${counts.C}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                combinations.push({ ...counts });
+            }
+        }
+    }
+
+    backtrack(totalTime, { T: 0, P: 0, C: 0 });
+
+    console.log(`\nMax Earnings: ${dp[totalTime]}`);
+    console.log("\nValid Combinations:\n");
+    combinations.forEach((c) => {
+        console.log(`  - T: ${c.T}, P: ${c.P}, C: ${c.C}`);
     });
 }
 
-// Input
-const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout
-});
+const arg = process.argv[2];
+if (arg !== undefined) {
+    maxProfit(parseInt(arg, 10));
+} else {
+    const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout
+    });
 
-rl.question("Enter time: ", (input) => {
-    maxProfit(parseInt(input));
-    rl.close();
-});
+    rl.question("Enter time: ", (input) => {
+        maxProfit(parseInt(input, 10));
+        rl.close();
+    });
+}
